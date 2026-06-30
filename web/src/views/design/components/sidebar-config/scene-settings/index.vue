@@ -4,28 +4,15 @@ import {NForm, NFormItem, NInput, NImage, NButton, NUpload, UploadFileInfo} from
 import {useDesignStore} from "@/stores/useDesign.ts";
 import {storeToRefs} from "pinia";
 import axios from "axios";
-import {authToken, SERVE_URL} from "../../../../../../utils";
+import {authToken, SERVE_URL, getBase64FromFile} from "../../../../../../utils";
 const designStore = useDesignStore()
 const { currProjectId, currViewerId, currProjectInfo, currViewerInfo} = storeToRefs(designStore)
 
 
 const beforeUpload = async ({file}: UploadFileInfo) => {
   try {
-    let form = new FormData();
-    form.append('file', file.file);
-    form.append('projectId', currProjectId.value);
-    const {data} = await axios.post('api/files/upload', form, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-        'Authorization': 'Bearer ' + authToken.value
-      },
-    })
-    if (!data || data.code !== 200) {
-      console.log(data, 'ss')
-      return new Error(data.msg)
-    }
-    const {url, filename} = data.data;
-    currViewerInfo.value.sceneImg = `${url}`
+    const base64 = await getBase64FromFile(file.file)
+    currViewerInfo.value.sceneImg = base64
   } catch (e) {
     console.error(e, '?')
   } finally {
@@ -52,7 +39,7 @@ const beforeUpload = async ({file}: UploadFileInfo) => {
       </n-form-item>
       <n-form-item label="场景图片">
         <div class="flex flex-col">
-          <n-image :src="SERVE_URL + currViewerInfo.sceneImg"></n-image>
+          <n-image :src="currViewerInfo.sceneImg.startsWith('data:') ? currViewerInfo.sceneImg : SERVE_URL + currViewerInfo.sceneImg"></n-image>
           <div class="h-[10px]"></div>
           <n-upload directory-dnd :show-file-list="false" :on-before-upload="beforeUpload">
             <n-button style="width: 100%" size="small" type="info" secondary @click="">更换场景图片</n-button>

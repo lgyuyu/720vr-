@@ -34,9 +34,11 @@ const initViewer = async () => {
       data.PSV = null;
     }
     console.log(currViewerInfo.value.sceneImg, 'currViewerInfo.value.sceneImg')
+    const img = currViewerInfo.value.sceneImg
+    const panoramaUrl = img && img.startsWith('data:') ? img : `${SERVE_URL}${img}`
     data.PSV = new Viewer({
       container: 'viewer',
-      panorama: `${SERVE_URL}${currViewerInfo.value.sceneImg}`,
+      panorama: panoramaUrl,
   /*    // 添加跨域配置
       requestHeaders: {
         'Cross-Origin': 'anonymous'

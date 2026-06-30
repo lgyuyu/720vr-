@@ -27,7 +27,9 @@ const handleSceneMark = async (nextSceneId: string) => {
     const nextViewer: ViewerType | null = projectInfo?.value.viewerList?.find(o => o.id === nextSceneId)
     if (!nextViewer) return;
     currViewerId.value = nextSceneId
-    await data.PSV?.setPanorama(SERVE_URL + nextViewer.sceneImg, {
+    const nextImg = nextViewer.sceneImg
+    const nextUrl = nextImg.startsWith('data:') ? nextImg : SERVE_URL + nextImg
+    await data.PSV?.setPanorama(nextUrl, {
       transition: false,
       position: {
         yaw: nextViewer.visionPosition.latitude,
@@ -51,9 +53,11 @@ const pop = ref(<{
 })
 const initViewer = async () => {
   try {
+    const img = currViewerInfo.value.sceneImg
+    const panoramaUrl = img.startsWith('data:') ? img : `${SERVE_URL}${img}`
     data.PSV = new Viewer({
       container: 'viewer',
-      panorama: `${SERVE_URL}${currViewerInfo.value.sceneImg}`,
+      panorama: panoramaUrl,
       loadingTxt: '请稍后',
       defaultZoomLvl: 60,
       defaultYaw: currViewerInfo.value.visionPosition.latitude, // 方位角 (相当于之前的 defaultLong)，范围通常是 -Math.PI 到 Math.PI
@@ -136,7 +140,7 @@ onMounted(async () => {
       <template #default v-if="pop.info">
         <div v-if="pop.type === MarkClassType.IMG">
           <div class="text-center text-xl mb-[10px]">{{pop.info?.title}}</div>
-          <n-image :src="SERVE_URL + pop.info.image" style="max-height: 500px" :preview-disabled="true" object-fit="fill"></n-image>
+          <n-image :src="pop.info.image.startsWith('data:') ? pop.info.image : SERVE_URL + pop.info.image" style="max-height: 500px" :preview-disabled="true" object-fit="fill"></n-image>
           <div style="font-size: 16px;line-height: 32px">{{ pop.info.description }}</div>
         </div>
         <div v-if="pop.type === MarkClassType.TIP">
@@ -148,7 +152,7 @@ onMounted(async () => {
       <template v-for="viewer in projectInfo.viewerList" :key="viewer.id">
         <div class="viewer-item relative" :class="currViewerId === viewer.id ? 'active':''"
              @click="handleSceneMark(viewer.id)">
-          <n-image :src="SERVE_URL + viewer.sceneImg" width="180px" :preview-disabled="true" object-fit="fill"></n-image>
+          <n-image :src="viewer.sceneImg.startsWith('data:') ? viewer.sceneImg : SERVE_URL + viewer.sceneImg" width="180px" :preview-disabled="true" object-fit="fill"></n-image>
           <div v-if="currViewerId === viewer.id" class="drop">当前浏览</div>
           <div class="name absolute overflow-clip overflow-ellipsis break-words text-nowrap">{{ viewer.name }}</div>
         </div>

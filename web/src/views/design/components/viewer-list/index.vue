@@ -20,29 +20,35 @@ const {currProjectId, currViewerId} = storeToRefs(designStore)
 const currProjectInfo = computed(() => {
   return designStore.getCurrProjectInfo()
 })
-onBeforeMount(() => {
-  designStore.setProjectId(route.query.id ?? null)
+onBeforeMount(async () => {
+  const id = route.query.id
+  designStore.setProjectId(id ?? null)
+  // 从后端获取项目数据，确保 localStorage 过期或为空时仍能正常编辑
+  if (id) {
+    try {
+      const res = await projectStore.getProjectByIdAsync(Number(id))
+      if (res?.data) {
+        // 更新 projectList 中的对应项，使 getCurrProjectInfo() 能找到
+        const index = projectStore.projectList.findIndex(item => item.id === Number(id))
+        if (index >= 0) {
+          projectStore.projectList[index] = res.data
+        } else {
+          projectStore.projectList.unshift(res.data)
+        }
+      }
+    } catch (e) {
+      console.error('获取项目失败:', e)
+    }
+  }
 })
 
 const beforeUpload = async ({file}: any) => {
   try {
-    let form = new FormData();
-    form.append('file', file.file);
-    form.append('projectId', currProjectId.value);
-    const {data} = await axios.post('api/files/upload', form, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-        'Authorization': 'Bearer ' + authToken.value
-      },
-    })
-    if (!data || data.code !== 200) {
-      console.log(data, 'ss')
-      return new Error(data.msg)
-    }
-    const {url, filename} = data.data;
+    // Convert image to base64 data URL directly (no server upload needed)
+    const base64 = await getBase64FromFile(file.file)
     designStore.buildViewer({
       name: file.name,
-      sceneImg: `${url}`
+      sceneImg: base64
     })
   } catch (e) {
     console.error(e, '?')
@@ -117,7 +123,7 @@ const handleRemove = (item: ViewerType) => {
               </n-button>
             </div>
             <div v-if="currViewerId === item.id" class="drop">当前编辑</div>
-            <n-image :src="SERVE_URL + item.sceneImg" preview-disabled object-fit="fill" class="w-full h-full" width="100%"
+            <n-image :src="item.sceneImg.startsWith('data:') ? item.sceneImg : SERVE_URL + item.sceneImg" preview-disabled object-fit="fill" class="w-full h-full" width="100%"
                      height="100%"></n-image>
           </div>
         </template>

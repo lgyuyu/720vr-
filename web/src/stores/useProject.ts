@@ -38,6 +38,11 @@ export const useProjectStore = defineStore('project', {
         })
     },
     async saveProject(id, project: ProjectType) {
+      // 校验 project.id 存在，避免 PUT /api/project 无 id 导致 400
+      if (!project?.id) {
+        console.warn('saveProject: project.id 为空，跳过保存')
+        return
+      }
       return await EditProject({
         id: project?.id,
         name: project?.name,

@@ -9,7 +9,7 @@ import {useDesignStore} from "@/stores/useDesign.js";
 import {computed, ref, watch} from "vue";
 import {EVENT_BUS, EVENT_NAME} from "../../../../../../../utils/mitt.ts";
 import {ArrowUp} from "@vicons/ionicons5";
-import {authToken, SERVE_URL, uuid} from "../../../../../../../utils";
+import {authToken, SERVE_URL, uuid, getBase64FromFile} from "../../../../../../../utils";
 import axios from "axios";
 import {storeToRefs} from "pinia";
 const designStore = useDesignStore()
@@ -35,26 +35,11 @@ const fileList = ref([
 
 const beforeUpload = async ({file}: UploadFileInfo) => {
   try {
-    let form = new FormData();
-    form.append('file', file.file);
-    form.append('projectId', currProjectId.value);
-    const {data} = await axios.post('api/files/upload', form, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-        'Authorization': 'Bearer ' + authToken.value
-      },
-    })
-    if (!data || data.code !== 200) {
-      console.log(data, 'ss')
-      return new Error(data.msg)
-    }
-    const {url, filename} = data.data;
-    console.log(url, filename, '后端')
-    markInfo.value.data.image = `${url}`
+    const base64 = await getBase64FromFile(file.file)
+    markInfo.value.data.image = base64
     fileList.value = [
       {
         ...file,
-        fullPath: `${SERVE_URL}${file.fullPath}`,
         status: 'finished'
       }
     ]
